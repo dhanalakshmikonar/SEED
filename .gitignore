@@ -1,0 +1,7 @@
+Engine/Umi-OCR/
+*.exe
+*.dll
+*.pyd
+*.pdiparams
+*.traineddata
+Logs/

@@ -1,0 +1,392 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #111827;
+    color: #e5e7eb;
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.navbar {
+    align-items: center;
+    background: #0b1220;
+    border-bottom: 1px solid #263244;
+    display: flex;
+    justify-content: space-between;
+    padding: 18px 36px;
+}
+
+.logo {
+    color: #ffffff;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.subtitle {
+    color: #94a3b8;
+    font-size: 0.88rem;
+    margin-top: 3px;
+}
+
+.status-pill {
+    background: #12382e;
+    border: 1px solid #1f9d70;
+    border-radius: 999px;
+    color: #9ff0c8;
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 8px 14px;
+}
+
+.workspace {
+    margin: 0 auto;
+    max-width: 1280px;
+    padding: 34px 28px 52px;
+}
+
+.command-panel {
+    align-items: stretch;
+    display: grid;
+    gap: 28px;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+}
+
+.panel-copy h1 {
+    color: #ffffff;
+    font-size: 2.45rem;
+    line-height: 1.1;
+    margin: 8px 0 16px;
+    max-width: 820px;
+}
+
+.eyebrow {
+    color: #38bdf8;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.lede {
+    color: #b8c4d6;
+    font-size: 1.05rem;
+    line-height: 1.65;
+    margin: 0;
+    max-width: 780px;
+}
+
+.control-surface,
+.review-pane,
+.metrics,
+.step {
+    background: #1f2937;
+    border: 1px solid #334155;
+    border-radius: 8px;
+}
+
+.control-surface {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+}
+
+.field-label,
+.metric-label {
+    color: #a9b7ca;
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+.upload-row {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.file-input,
+.select-input {
+    background: #0f172a;
+    border: 1px solid #42526a;
+    border-radius: 6px;
+    color: #e5e7eb;
+    min-height: 44px;
+    padding: 10px 12px;
+    width: 100%;
+}
+
+button {
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 800;
+    min-height: 44px;
+    padding: 0 16px;
+}
+
+button:disabled {
+    cursor: wait;
+    opacity: 0.58;
+}
+
+.primary-btn {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.primary-btn:hover {
+    background: #1d4ed8;
+}
+
+.secondary-btn {
+    background: #334155;
+    color: #e5e7eb;
+}
+
+.secondary-btn:hover {
+    background: #40516a;
+}
+
+.compact {
+    min-height: 34px;
+}
+
+.status-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 28px;
+}
+
+.step {
+    align-items: center;
+    color: #aab8ca;
+    display: flex;
+    font-weight: 700;
+    gap: 10px;
+    min-height: 58px;
+    padding: 12px;
+}
+
+.step-index {
+    align-items: center;
+    background: #0f172a;
+    border-radius: 999px;
+    color: #cbd5e1;
+    display: inline-flex;
+    height: 28px;
+    justify-content: center;
+    width: 28px;
+}
+
+.step.active {
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+
+.step.active .step-index {
+    background: #0284c7;
+    color: #ffffff;
+}
+
+.step.done {
+    border-color: #22c55e;
+    color: #d9fbe7;
+}
+
+.step.done .step-index {
+    background: #15803d;
+    color: #ffffff;
+}
+
+.step.warn {
+    border-color: #f59e0b;
+    color: #ffe2a6;
+}
+
+.step.warn .step-index {
+    background: #b45309;
+    color: #ffffff;
+}
+
+.metrics {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 18px;
+    padding: 16px;
+}
+
+.metrics[hidden],
+.review-layout[hidden],
+.weak-review[hidden] {
+    display: none;
+}
+
+.metrics div {
+    background: #111827;
+    border-radius: 6px;
+    padding: 14px;
+}
+
+.metrics strong {
+    color: #ffffff;
+    display: block;
+    font-size: 1.5rem;
+    margin-top: 6px;
+}
+
+.weak-review {
+    align-items: center;
+    background: #1f2937;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(260px, 0.6fr) minmax(0, 1.4fr);
+    margin-top: 18px;
+    padding: 16px;
+}
+
+.weak-review h2 {
+    color: #ffffff;
+    font-size: 1.05rem;
+    margin: 0 0 6px;
+}
+
+.weak-review p {
+    color: #f8d89b;
+    line-height: 1.45;
+    margin: 0;
+}
+
+.weak-page-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.weak-page-btn {
+    background: #7c2d12;
+    border: 1px solid #f59e0b;
+    color: #fff7ed;
+    min-height: 38px;
+}
+
+.weak-page-btn:hover {
+    background: #9a3412;
+}
+
+.review-empty {
+    background: #12382e;
+    border: 1px solid #22c55e;
+    border-radius: 999px;
+    color: #d9fbe7;
+    font-weight: 800;
+    padding: 10px 14px;
+}
+
+.review-layout {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 18px;
+}
+
+.review-pane {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.pane-header {
+    align-items: center;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    justify-content: space-between;
+    min-height: 58px;
+    padding: 14px 16px;
+}
+
+.pane-header h2 {
+    color: #ffffff;
+    font-size: 1.05rem;
+    margin: 0;
+}
+
+.pane-header span {
+    color: #94a3b8;
+    font-size: 0.9rem;
+}
+
+.text-output,
+.typed-pages {
+    background: #f8fafc;
+    border: 0;
+    color: #111827;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.98rem;
+    line-height: 1.55;
+    margin: 0;
+    min-height: 620px;
+    outline: none;
+    overflow: auto;
+    padding: 20px;
+    resize: vertical;
+    width: 100%;
+}
+
+.typed-pages {
+    display: block;
+}
+
+.ocr-page,
+.typed-page {
+    border-left: 4px solid transparent;
+    padding: 12px;
+}
+
+.typed-page {
+    border-bottom: 1px solid #d8dee8;
+    min-height: 180px;
+}
+
+.typed-page-title {
+    color: #475569;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 0.84rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
+
+.page-focus {
+    background: #fff7ed;
+    border-left-color: #f59e0b;
+    outline: 2px solid #fed7aa;
+    outline-offset: -2px;
+}
+
+@media (max-width: 900px) {
+    .command-panel,
+    .review-layout,
+    .status-grid,
+    .metrics,
+    .weak-review {
+        grid-template-columns: 1fr;
+    }
+
+    .navbar {
+        align-items: flex-start;
+        gap: 14px;
+        padding: 16px 20px;
+    }
+
+    .panel-copy h1 {
+        font-size: 2rem;
+    }
+
+    .upload-row {
+        grid-template-columns: 1fr;
+    }
+}

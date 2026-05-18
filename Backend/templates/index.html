@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Edge Evaluation Deployment | Portable Workspace</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=4">
+</head>
+<body>
+    <nav class="navbar">
+        <div>
+            <div class="logo">SEED-Evaluator</div>
+            <div class="subtitle">Portable grading workspace</div>
+        </div>
+        <div class="status-pill">USB Engine Active</div>
+    </nav>
+
+    <main class="workspace">
+        <section class="command-panel">
+            <div class="panel-copy">
+                <p class="eyebrow">Local PDF intake</p>
+                <h1>Insert a PDF, start the grading agent, and track OCR into typed text.</h1>
+                <p class="lede">Choose a stored answer sheet from the pendrive or add a new PDF. The evaluator keeps the raw OCR and editable typed transcript side by side so weak pages can be corrected before grading.</p>
+            </div>
+
+            <div class="control-surface">
+                <label class="field-label" for="pdf-file">Add PDF from pendrive</label>
+                <div class="upload-row">
+                    <input id="pdf-file" class="file-input" type="file" accept="application/pdf">
+                    <button class="secondary-btn" id="upload-btn" type="button">Insert PDF</button>
+                </div>
+
+                <label class="field-label" for="pdf-select">Stored papers</label>
+                <select id="pdf-select" class="select-input">
+                    {% for file in files %}
+                    <option value="{{ file }}">{{ file }}</option>
+                    {% endfor %}
+                </select>
+
+                <button class="primary-btn" id="start-btn" type="button">Start Grading Agent</button>
+            </div>
+        </section>
+
+        <section class="status-grid" aria-label="Processing tracker">
+            <div class="step active" id="step-upload">
+                <span class="step-index">1</span>
+                <span>PDF selected</span>
+            </div>
+            <div class="step" id="step-ocr">
+                <span class="step-index">2</span>
+                <span>OCR running</span>
+            </div>
+            <div class="step" id="step-typed">
+                <span class="step-index">3</span>
+                <span>Typed transcript ready</span>
+            </div>
+            <div class="step" id="step-review">
+                <span class="step-index">4</span>
+                <span>Review weak pages</span>
+            </div>
+        </section>
+
+        <section class="metrics" id="metrics" hidden>
+            <div>
+                <span class="metric-label">Pages</span>
+                <strong id="metric-pages">0</strong>
+            </div>
+            <div>
+                <span class="metric-label">Raw OCR score</span>
+                <strong id="metric-confidence">0%</strong>
+            </div>
+            <div>
+                <span class="metric-label">Review pages</span>
+                <strong id="metric-review">0</strong>
+            </div>
+        </section>
+
+        <section class="weak-review" id="weak-review" hidden>
+            <div>
+                <h2>Weak Page Review Queue</h2>
+                <p id="weak-review-copy">Pages below need manual checking before final grading.</p>
+            </div>
+            <div class="weak-page-list" id="weak-page-list"></div>
+        </section>
+
+        <section class="review-layout" id="output-section" hidden>
+            <article class="review-pane">
+                <div class="pane-header">
+                    <h2>Raw OCR Tracking</h2>
+                    <span id="source-file">No PDF loaded</span>
+                </div>
+                <pre id="ocr-output" class="text-output"></pre>
+            </article>
+
+            <article class="review-pane">
+                <div class="pane-header">
+                    <h2>Typed Text</h2>
+                    <button class="secondary-btn compact" id="copy-typed" type="button">Copy</button>
+                </div>
+                <div id="typed-pages" class="typed-pages" contenteditable="true" spellcheck="true"></div>
+            </article>
+        </section>
+    </main>
+
+    <script>
+    const fileInput = document.getElementById('pdf-file');
+    const uploadBtn = document.getElementById('upload-btn');
+    const pdfSelect = document.getElementById('pdf-select');
+    const startBtn = document.getElementById('start-btn');
+    const outputSection = document.getElementById('output-section');
+    const metrics = document.getElementById('metrics');
+    const weakReview = document.getElementById('weak-review');
+    const weakPageList = document.getElementById('weak-page-list');
+    const weakReviewCopy = document.getElementById('weak-review-copy');
+    const ocrOutput = document.getElementById('ocr-output');
+    const typedPages = document.getElementById('typed-pages');
+    const sourceFile = document.getElementById('source-file');
+    const copyTyped = document.getElementById('copy-typed');
+
+    function setStep(id, state) {
+        const el = document.getElementById(id);
+        el.classList.remove('active', 'done', 'warn');
+        if (state) el.classList.add(state);
+    }
+
+    function setBusy(isBusy, label) {
+        startBtn.disabled = isBusy;
+        uploadBtn.disabled = isBusy;
+        startBtn.textContent = isBusy ? label : 'Start Grading Agent';
+    }
+
+    function refreshFiles(files, selected) {
+        pdfSelect.innerHTML = '';
+        files.forEach(file => {
+            const option = document.createElement('option');
+            option.value = file;
+            option.textContent = file;
+            if (file === selected) option.selected = true;
+            pdfSelect.appendChild(option);
+        });
+    }
+
+    function toTypedText(rawText) {
+        return rawText
+            .replace(/^--- PAGE \d+ \([^)]+\) ---$/gm, '')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+    }
+
+    function escapeHtml(value) {
+        return value
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#039;');
+    }
+
+    function renderRawPages(pages) {
+        ocrOutput.innerHTML = pages.map(page => {
+            const header = `--- PAGE ${page.page} (${page.source}) ---`;
+            return `<section class="ocr-page" data-page="${page.page}" id="ocr-page-${page.page}">${escapeHtml(header + '\n' + page.text)}</section>`;
+        }).join('\n\n');
+    }
+
+    function renderTypedPages(pages) {
+        typedPages.innerHTML = pages.map(page => {
+            const hasText = page.text && page.text.trim().length > 0;
+            const body = hasText
+                ? escapeHtml(page.text).replace(/\n/g, '<br>')
+                : '<span class="empty-page-note">[No text extracted — check raw OCR]</span>';
+            const reviewClass = (page.confidence < 70) ? ' weak-page' : '';
+            return `<section class="typed-page${reviewClass}" data-page="${page.page}" id="typed-page-${page.page}">
+                <div class="typed-page-header">Page ${page.page} &mdash; ${page.confidence}% confidence</div>
+                <div>${body}</div>
+            </section>`;
+        }).join('') || '';
+    }
+
+    function setHighlightedPage(pageNumber) {
+        document.querySelectorAll('.ocr-page, .typed-page').forEach(page => {
+            page.classList.toggle('page-focus', page.dataset.page === String(pageNumber));
+        });
+    }
+
+    function jumpToPage(pageNumber) {
+        const rawPage = document.getElementById(`ocr-page-${pageNumber}`);
+        const typedPage = document.getElementById(`typed-page-${pageNumber}`);
+        setHighlightedPage(pageNumber);
+        if (rawPage) rawPage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (typedPage) typedPage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function renderWeakReview(pages, reviewPages) {
+        weakPageList.innerHTML = '';
+        weakReview.hidden = false;
+
+        if (!reviewPages.length) {
+            weakReviewCopy.textContent = 'All pages are above the review threshold.';
+            const done = document.createElement('span');
+            done.className = 'review-empty';
+            done.textContent = 'No weak pages';
+            weakPageList.appendChild(done);
+            return;
+        }
+
+        weakReviewCopy.textContent = 'Click a page to jump to its raw OCR and typed transcript.';
+        reviewPages.forEach(pageNumber => {
+            const page = pages.find(item => item.page === pageNumber);
+            const btn = document.createElement('button');
+            btn.className = 'weak-page-btn';
+            btn.type = 'button';
+            btn.textContent = `Page ${pageNumber} (${page ? page.confidence : '?'}%)`;
+            btn.addEventListener('click', () => jumpToPage(pageNumber));
+            weakPageList.appendChild(btn);
+        });
+    }
+
+    uploadBtn.addEventListener('click', async () => {
+        if (!fileInput.files.length) {
+            alert('Choose a PDF first.');
+            return;
+        }
+
+        const form = new FormData();
+        form.append('pdf', fileInput.files[0]);
+        setBusy(true, 'Inserting PDF...');
+
+        try {
+            const response = await fetch('/upload', { method: 'POST', body: form });
+            const data = await response.json();
+            if (data.status !== 'success') throw new Error(data.message);
+            refreshFiles(data.files, data.filename);
+            setStep('step-upload', 'done');
+        } catch (err) {
+            alert(err.message || 'Upload failed.');
+        } finally {
+            setBusy(false);
+        }
+    });
+
+    startBtn.addEventListener('click', async () => {
+        const filename = pdfSelect.value;
+        if (!filename) {
+            alert('Insert or choose a PDF first.');
+            return;
+        }
+
+        outputSection.hidden = false;
+        metrics.hidden = true;
+        weakReview.hidden = true;
+        ocrOutput.textContent = 'OCR agent is reading the PDF. Keep this window open.';
+        typedPages.textContent = '';
+        sourceFile.textContent = filename;
+        setStep('step-upload', 'done');
+        setStep('step-ocr', 'active');
+        setStep('step-typed', '');
+        setStep('step-review', '');
+        setBusy(true, 'OCR running...');
+
+        try {
+            const response = await fetch('/extract/' + encodeURIComponent(filename));
+            const data = await response.json();
+            if (data.status !== 'success') throw new Error(data.message);
+
+            renderRawPages(data.pages);
+            renderTypedPages(data.pages);
+            renderWeakReview(data.pages, data.review_pages);
+            document.getElementById('metric-pages').textContent = data.page_count;
+            document.getElementById('metric-confidence').textContent = data.average_confidence + '%';
+            document.getElementById('metric-review').textContent = data.review_pages.length || 'None';
+            metrics.hidden = false;
+
+            setStep('step-ocr', 'done');
+            setStep('step-typed', 'done');
+            setStep('step-review', data.review_pages.length ? 'warn' : 'done');
+            if (data.review_pages.length) setHighlightedPage(data.review_pages[0]);
+            outputSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (err) {
+            setStep('step-ocr', 'warn');
+            alert(err.message || 'OCR failed.');
+        } finally {
+            setBusy(false);
+        }
+    });
+
+    copyTyped.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(typedPages.innerText.trim());
+        copyTyped.textContent = 'Copied';
+        setTimeout(() => copyTyped.textContent = 'Copy', 1200);
+    });
+    </script>
+
+    <style>
+    .typed-page { border-bottom: 1px solid #333; margin-bottom: 1.2rem; padding-bottom: 1rem; }
+    .typed-page-header { font-size: 0.75rem; color: #888; font-family: monospace; margin-bottom: 0.5rem; letter-spacing: 0.05em; }
+    .typed-page.weak-page .typed-page-header { color: #f59e0b; }
+    .empty-page-note { color: #666; font-style: italic; font-size: 0.85rem; }
+    </style>
+</body>
+</html>
